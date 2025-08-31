@@ -11,7 +11,7 @@ use Illuminate\Support\Carbon;
 class MerchantController extends Controller
 {
     public function __construct(
-        MerchantService $merchantService
+        protected MerchantService $merchantService
     ) {}
 
     /**
@@ -22,6 +22,31 @@ class MerchantController extends Controller
      */
     public function orderStats(Request $request): JsonResponse
     {
-        // TODO: Complete this method
+        // Get the authenticated merchant user
+        $merchant = $request->user()->merchant;
+
+        // Get date range from request
+        $from = $request->input('from');
+        $to = $request->input('to');
+
+        // Query orders for this merchant within the date range
+        $ordersQuery = $merchant->orders()
+                               ->whereBetween('created_at', [$from, $to]);
+
+        // Get total count of orders
+        $count = $ordersQuery->count();
+
+        // Get total revenue (sum of subtotals)
+        $revenue = $ordersQuery->sum('subtotal');
+
+        // Get commission owed only for orders with affiliates (not null affiliate_id)
+        $commissionsOwed = $ordersQuery->whereNotNull('affiliate_id')
+                                     ->sum('commission_owed');
+
+        return response()->json([
+            'count' => $count,
+            'revenue' => $revenue,
+            'commissions_owed' => $commissionsOwed
+        ]);
     }
 }

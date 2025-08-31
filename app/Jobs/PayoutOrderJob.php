@@ -33,6 +33,24 @@ class PayoutOrderJob implements ShouldQueue
      */
     public function handle(ApiService $apiService)
     {
-        // TODO: Complete this method
+        try {
+            // Use database transaction to ensure atomicity
+            DB::transaction(function () use ($apiService) {
+                // Send payout via API service
+                $apiService->sendPayout(
+                    $this->order->affiliate->user->email,
+                    $this->order->commission_owed
+                );
+
+                // Update order status to paid if payout successful
+                $this->order->update([
+                    'payout_status' => Order::STATUS_PAID
+                ]);
+            });
+        } catch (\Exception $e) {
+            // If exception occurs, order status remains unpaid
+            // Re-throw the exception to mark job as failed
+            throw $e;
+        }
     }
 }

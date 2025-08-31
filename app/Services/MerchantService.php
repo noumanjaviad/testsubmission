@@ -20,7 +20,22 @@ class MerchantService
      */
     public function register(array $data): Merchant
     {
-        // TODO: Complete this method
+        // Create user with merchant type and API key as password
+        $user = User::create([
+            'name' => $data['name'],
+            'email' => $data['email'],
+            'password' => $data['api_key'], // Store API key in password field as hinted
+            'type' => User::TYPE_MERCHANT
+        ]);
+
+        // Create associated merchant
+        $merchant = Merchant::create([
+            'user_id' => $user->id,
+            'domain' => $data['domain'],
+            'display_name' => $data['name']
+        ]);
+
+        return $merchant;
     }
 
     /**
@@ -31,7 +46,18 @@ class MerchantService
      */
     public function updateMerchant(User $user, array $data)
     {
-        // TODO: Complete this method
+        // Update user information
+        $user->update([
+            'name' => $data['name'],
+            'email' => $data['email'],
+            'password' => $data['api_key']
+        ]);
+
+        // Update merchant information
+        $user->merchant->update([
+            'domain' => $data['domain'],
+            'display_name' => $data['name']
+        ]);
     }
 
     /**
@@ -43,7 +69,12 @@ class MerchantService
      */
     public function findMerchantByEmail(string $email): ?Merchant
     {
-        // TODO: Complete this method
+        // Find user by email first, then get their merchant
+        $user = User::where('email', $email)
+                   ->where('type', User::TYPE_MERCHANT)
+                   ->first();
+
+        return $user ? $user->merchant : null;
     }
 
     /**
@@ -55,6 +86,14 @@ class MerchantService
      */
     public function payout(Affiliate $affiliate)
     {
-        // TODO: Complete this method
+        // Get all unpaid orders for this affiliate
+        $unpaidOrders = $affiliate->orders()
+                                 ->where('payout_status', Order::STATUS_UNPAID)
+                                 ->get();
+
+        // Dispatch payout job for each unpaid order
+        foreach ($unpaidOrders as $order) {
+            PayoutOrderJob::dispatch($order);
+        }
     }
 }

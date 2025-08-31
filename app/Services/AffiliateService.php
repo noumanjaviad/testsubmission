@@ -27,6 +27,33 @@ class AffiliateService
      */
     public function register(Merchant $merchant, string $email, string $name, float $commissionRate): Affiliate
     {
-        // TODO: Complete this method
+        // Check if email is already in use by any user
+        $existingUser = User::where('email', $email)->first();
+        if ($existingUser) {
+            throw new AffiliateCreateException('Email is already in use');
+        }
+
+        // Create discount code via API service
+        $discountData = $this->apiService->createDiscountCode($merchant);
+
+        // Create new user for affiliate
+        $user = User::create([
+            'name' => $name,
+            'email' => $email,
+            'type' => User::TYPE_AFFILIATE
+        ]);
+
+        // Create affiliate
+        $affiliate = Affiliate::create([
+            'user_id' => $user->id,
+            'merchant_id' => $merchant->id,
+            'commission_rate' => $commissionRate,
+            'discount_code' => $discountData['code']
+        ]);
+
+        // Send notification email
+        Mail::to($user->email)->send(new AffiliateCreated($affiliate));
+
+        return $affiliate;
     }
 }

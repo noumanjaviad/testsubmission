@@ -17,8 +17,9 @@ return new class extends Migration
             $table->id();
             $table->foreignId('user_id');
             $table->foreignId('merchant_id');
-            // TODO: Replace me with a brief explanation of why floats aren't the correct data type, and replace with the correct data type.
-            $table->float('commission_rate');
+            // Floats have precision issues with monetary calculations due to binary representation.
+            // Decimal type stores exact values and is appropriate for financial data.
+            $table->decimal('commission_rate', 8, 4);
             $table->string('discount_code');
             $table->timestamps();
         });

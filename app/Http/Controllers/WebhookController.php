@@ -21,6 +21,13 @@ class WebhookController extends Controller
      */
     public function __invoke(Request $request): JsonResponse
     {
-        // TODO: Complete this method
+        // Get all request data and pass to order service
+        $data = $request->all();
+
+        // Process the order through the order service
+        $this->orderService->processOrder($data);
+
+        // Return success response
+        return response()->json(['status' => 'success'], 200);
     }
 }
